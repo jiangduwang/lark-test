@@ -1,0 +1,31 @@
+{
+  "traceId" : "1a2a014ca66c466883e582dc8e71692b",
+  "timestamp" : 1772347122479,
+  "request" : {
+    "method" : "DELETE",
+    "uri" : "/api/users/3",
+    "queryString" : null,
+    "headers" : {
+      "host" : "localhost:8080",
+      "connection" : "keep-alive",
+      "sec-ch-ua-platform" : "\"Windows\"",
+      "user-agent" : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+      "sec-ch-ua" : "\"Not:A-Brand\";v=\"99\", \"Google Chrome\";v=\"145\", \"Chromium\";v=\"145\"",
+      "sec-ch-ua-mobile" : "?0",
+      "accept" : "*/*",
+      "origin" : "http://localhost:8080",
+      "sec-fetch-site" : "same-origin",
+      "sec-fetch-mode" : "cors",
+      "sec-fetch-dest" : "empty",
+      "referer" : "http://localhost:8080/users.html",
+      "accept-encoding" : "gzip, deflate, br, zstd",
+      "accept-language" : "zh-CN,zh;q=0.9"
+    },
+    "body" : null
+  },
+  "response" : {
+    "status" : 200,
+    "headers" : { },
+    "body" : null
+  }
+}

@@ -1,0 +1,31 @@
+server:
+  port: 0  # 随机端口，避免端口冲突
+
+plugin:
+  recording:
+    enabled: true
+    management-server-url: http://localhost:8081
+    plugin-name: recording-plugin
+    version: 1.0.0
+    heartbeat-interval: 30
+    max-request-body-size: 1024
+    max-response-body-size: 1024
+    methods:
+      - GET
+      - POST
+      - PUT
+      - DELETE
+      - PATCH
+    include-paths:
+      - /api/
+    exclude-paths:
+      - /actuator/
+      - /plugin/
+    rpc-recording-enabled: true
+    allowed-client-ips: []
+    allowed-ports: []
+
+logging:
+  level:
+    com.example.plugin: DEBUG
+    org.springframework.web: INFO

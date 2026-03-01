@@ -1,0 +1,108 @@
+# JVM-Sandbox-Repeater 配置文件
+repeater:
+  # 是否启用录制回放功能
+  enabled: true
+  
+  # 录制文件存储路径
+  recordDir: ./records
+  
+  # 回放文件存储路径  
+  replayDir: ./replays
+  
+  # 录制配置
+  record:
+    # 是否启用录制
+    enabled: true
+    # 录制文件最大大小(MB)
+    maxSize: 100
+    # 录制文件保留天数
+    retentionDays: 7
+    
+  # 回放配置
+  replay:
+    # 是否启用回放
+    enabled: true
+    # 回放速度倍率 (1.0为正常速度)
+    speed: 1.0
+    # 最大并发回放数
+    maxConcurrency: 10
+    
+  # 过滤器配置
+  filter:
+    # 需要录制的类名模式
+    classes:
+      - "com.example.controller.*"
+      - "com.example.service.*"
+    
+    # 需要录制的方法模式  
+    methods:
+      - "com.example.controller.*.*"
+      - "com.example.service.*.*"
+      
+    # 排除的类名模式
+    excludeClasses:
+      - "java.*"
+      - "javax.*"
+      - "sun.*"
+      - "com.sun.*"
+      
+    # 排除的方法模式
+    excludeMethods:
+      - "toString"
+      - "hashCode"
+      - "equals"
+      
+  # HTTP录制配置
+  http:
+    # 是否录制HTTP请求
+    recordEnabled: true
+    # 是否录制HTTP响应
+    responseEnabled: true
+    # 最大请求体大小(KB)
+    maxRequestBodySize: 1024
+    # 最大响应体大小(KB)  
+    maxResponseBodySize: 1024
+    # 需要录制的HTTP方法
+    methods:
+      - "GET"
+      - "POST"
+      - "PUT"
+      - "DELETE"
+      - "PATCH"
+      
+  # 数据库录制配置
+  database:
+    # 是否录制数据库操作
+    recordEnabled: false
+    # 数据库类型 (mysql/oracle/postgresql等)
+    type: "mysql"
+    
+  # Dubbo录制配置  
+  dubbo:
+    # 是否录制Dubbo调用
+    recordEnabled: false
+    
+  # Redis录制配置
+  redis:
+    # 是否录制Redis操作
+    recordEnabled: false
+
+# JVM-Sandbox 配置
+sandbox:
+  # 模块名称
+  moduleName: "repeater-module"
+  # 模块版本
+  moduleVersion: "1.0.0"
+  # 模块描述
+  moduleDescription: "HTTP请求录制回放模块"
+  
+# 日志配置
+logging:
+  # 日志级别
+  level: "INFO"
+  # 日志文件路径
+  file: "./logs/repeater.log"
+  # 日志文件最大大小(MB)
+  maxFileSize: 50
+  # 保留的日志文件数量
+  maxHistory: 10

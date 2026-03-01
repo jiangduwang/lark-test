@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTTP 流量录制回放</title>
+    <style>
+        :root {
+            --bg-primary: #0f0f12;
+            --bg-secondary: #1a1a1f;
+            --bg-card: #222228;
+            --accent: #6366f1;
+            --accent-hover: #818cf8;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --text: #e4e4e7;
+            --text-muted: #71717a;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'JetBrains Mono', 'Fira Code', 'SF Mono', monospace;
+            background: var(--bg-primary);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 32px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, var(--accent), #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            color: var(--text);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .btn-secondary:hover {
+            background: #2d2d35;
+            border-color: var(--accent);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .status-recording {
+            background: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+        }
+
+        .status-recording::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            background: var(--danger);
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        .status-stopped {
+            background: rgba(113, 113, 122, 0.2);
+            color: var(--text-muted);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .recordings-section {
+            margin-top: 24px;
+        }
+
+        .section-title {
+            font-size: 1rem;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .record-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            margin-bottom: 16px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+
+        .record-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            background: rgba(0,0,0,0.2);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .record-header:hover {
+            background: rgba(0,0,0,0.3);
+        }
+
+        .record-method {
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+        }
+
+        .method-GET { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+        .method-POST { background: rgba(99, 102, 241, 0.2); color: #818cf8; }
+        .method-PUT { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+        .method-DELETE { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+        .method-PATCH { background: rgba(20, 184, 166, 0.2); color: #2dd4bf; }
+
+        .record-url {
+            flex: 1;
+            margin: 0 16px;
+            font-size: 13px;
+            color: var(--text);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .record-status {
+            font-size: 13px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            margin-right: 12px;
+        }
+
+        .status-2xx { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+        .status-4xx { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+        .status-5xx { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+
+        .record-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .record-body {
+            padding: 20px;
+            border-top: 1px solid rgba(255,255,255,0.06);
+            display: none;
+        }
+
+        .record-body.expanded {
+            display: block;
+        }
+
+        .param-section {
+            margin-bottom: 20px;
+        }
+
+        .param-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .param-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .param-content {
+            background: rgba(0,0,0,0.3);
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 12px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .param-content.json {
+            color: #a5b4fc;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+        }
+
+        .toast.success { background: var(--success); color: white; }
+        .toast.error { background: var(--danger); color: white; }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div style="display:flex;align-items:center;gap:20px">
+                <h1>HTTP 流量录制回放</h1>
+                <a href="/users.html" style="color:var(--text-muted);text-decoration:none;font-size:14px">用户管理</a>
+            </div>
+            <div class="controls">
+                <span id="statusBadge" class="status-badge status-stopped">已停止</span>
+                <button id="btnStart" class="btn btn-primary">开始录制</button>
+                <button id="btnStop" class="btn btn-danger" disabled>结束录制</button>
+                <button id="btnRefresh" class="btn btn-secondary">刷新列表</button>
+            </div>
+        </header>
+
+        <section class="recordings-section">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+                <h2 class="section-title">录制记录</h2>
+                <button class="btn btn-secondary" id="btnConfig" style="font-size:13px">过滤配置</button>
+            </div>
+            <div id="filterConfig" style="display:none;background:var(--bg-card);padding:12px 20px;border-radius:8px;margin-bottom:16px;border:1px solid rgba(255,255,255,0.06)">
+                <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">指定录制的 IP 和端口（留空表示录制全部）</div>
+                <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">
+                    <div>
+                        <label style="font-size:12px;color:var(--text-muted)">客户端 IP:</label>
+                        <input type="text" id="configIps" placeholder="127.0.0.1 or 192.168.*" style="margin-left:8px;padding:6px 12px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:rgba(0,0,0,0.3);color:var(--text);width:200px;font-size:13px">
+                    </div>
+                    <div>
+                        <label style="font-size:12px;color:var(--text-muted)">服务端口:</label>
+                        <input type="text" id="configPorts" placeholder="8080" style="margin-left:8px;padding:6px 12px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:rgba(0,0,0,0.3);color:var(--text);width:120px;font-size:13px">
+                    </div>
+                    <button class="btn btn-primary" id="btnSaveConfig">保存</button>
+                </div>
+            </div>
+            <div id="recordingsList"></div>
+        </section>
+    </div>
+
+    <script>
+        const API_BASE = '/api/recording';
+
+        const statusBadge = document.getElementById('statusBadge');
+        const btnStart = document.getElementById('btnStart');
+        const btnStop = document.getElementById('btnStop');
+        const btnRefresh = document.getElementById('btnRefresh');
+        const recordingsList = document.getElementById('recordingsList');
+
+        async function fetchStatus() {
+            const res = await fetch(`${API_BASE}/status`);
+            const data = await res.json();
+            updateStatusUI(data.enabled);
+            if (data.allowedClientIps) document.getElementById('configIps').value = data.allowedClientIps.join(', ');
+            if (data.allowedPorts) document.getElementById('configPorts').value = data.allowedPorts.join(', ');
+            return data.enabled;
+        }
+
+        function updateStatusUI(enabled) {
+            if (enabled) {
+                statusBadge.className = 'status-badge status-recording';
+                statusBadge.textContent = '录制中';
+                btnStart.disabled = true;
+                btnStop.disabled = false;
+            } else {
+                statusBadge.className = 'status-badge status-stopped';
+                statusBadge.textContent = '已停止';
+                btnStart.disabled = false;
+                btnStop.disabled = true;
+            }
+        }
+
+        async function startRecording() {
+            try {
+                const res = await fetch(`${API_BASE}/start`, { method: 'POST' });
+                const data = await res.json();
+                if (data.success) {
+                    updateStatusUI(true);
+                    showToast('录制已开始', 'success');
+                }
+            } catch (e) {
+                showToast('启动失败: ' + e.message, 'error');
+            }
+        }
+
+        async function stopRecording() {
+            try {
+                const res = await fetch(`${API_BASE}/stop`, { method: 'POST' });
+                const data = await res.json();
+                if (data.success) {
+                    updateStatusUI(false);
+                    showToast('录制已结束', 'success');
+                    loadRecordings();
+                }
+            } catch (e) {
+                showToast('停止失败: ' + e.message, 'error');
+            }
+        }
+
+        async function loadRecordings() {
+            try {
+                const res = await fetch(`${API_BASE}/list-details`);
+                const data = await res.json();
+                renderRecordings(data);
+            } catch (e) {
+                recordingsList.innerHTML = `<div class="empty-state">加载失败: ${e.message}</div>`;
+            }
+        }
+
+        function formatJson(str) {
+            if (!str) return '(空)';
+            try {
+                return JSON.stringify(JSON.parse(str), null, 2);
+            } catch {
+                return str;
+            }
+        }
+
+        function getStatusClass(status) {
+            if (!status) return '';
+            if (status >= 200 && status < 300) return 'status-2xx';
+            if (status >= 400 && status < 500) return 'status-4xx';
+            return 'status-5xx';
+        }
+
+        function formatRpcCalls(subInvocations) {
+            if (!subInvocations || subInvocations.length === 0) return '';
+            return subInvocations.map((inv, i) => {
+                const args = inv.arguments ? JSON.stringify(inv.arguments) : '[]';
+                const ret = inv.returnValue !== undefined ? JSON.stringify(inv.returnValue) : 'null';
+                return `${i + 1}. ${inv.serviceName}#${inv.methodName}(${args}) => ${ret}`;
+            }).join('\n');
+        }
+
+        function formatRequestParams(req) {
+            const method = (req.method || 'GET').toUpperCase();
+            let parts = [];
+            if (req.queryParams && Object.keys(req.queryParams).length > 0) {
+                const qp = {};
+                for (const [k, v] of Object.entries(req.queryParams)) {
+                    qp[k] = Array.isArray(v) && v.length === 1 ? v[0] : v;
+                }
+                parts.push('GET 请求参数:\n' + JSON.stringify(qp, null, 2));
+            }
+            if (req.queryString && req.queryString.trim()) {
+                parts.push('Query String: ' + req.queryString);
+            }
+            if (req.body && req.body.trim()) {
+                parts.push(formatJson(req.body));
+            }
+            if (req.clientIp || req.serverPort) {
+                parts.push(('\n来源: ' + (req.clientIp || '-') + ' : ' + (req.serverPort || '')));
+            }
+            return parts.length ? parts.join('\n\n') : '(空)';
+        }
+
+        function renderRecordings(items) {
+            if (!items || items.length === 0) {
+                recordingsList.innerHTML = `
+                    <div class="empty-state">
+                        <p>暂无录制记录</p>
+                        <p style="margin-top:8px;font-size:13px">点击「开始录制」后访问 API 接口，请求将被自动录制</p>
+                    </div>
+                `;
+                return;
+            }
+
+            recordingsList.innerHTML = items.map(({ filename, record }) => {
+                const req = record.request || {};
+                const res = record.response || {};
+                const method = (req.method || 'GET').toUpperCase();
+                const uri = req.uri || '';
+                const query = req.queryString ? '?' + req.queryString : '';
+                const status = res.status;
+                const reqParams = formatRequestParams(req);
+                const resBody = formatJson(res.body);
+                const rpcCalls = formatRpcCalls(record.subInvocations);
+                const rpcCount = (record.subInvocations || []).length;
+
+                return `
+                    <div class="record-card" data-filename="${filename}">
+                        <div class="record-header" onclick="toggleExpand(this)">
+                            <span class="record-method method-${method}">${method}</span>
+                            <span class="record-url">${uri}${query}</span>
+                            ${rpcCount > 0 ? `<span style="font-size:11px;color:var(--text-muted)">RPC:${rpcCount}</span>` : ''}
+                            <span class="record-status ${getStatusClass(status)}">${status || '-'}</span>
+                            <div class="record-actions" onclick="event.stopPropagation()">
+                                <button class="btn btn-secondary btn-replay" data-filename="${(filename || '').replace(/"/g, '&quot;')}">回放</button>
+                            </div>
+                        </div>
+                        <div class="record-body">
+                            <div class="param-section">
+                                <div class="param-label">请求入参 ${method === 'GET' && req.queryString ? '(含 GET 参数)' : ''}</div>
+                                <div class="param-content json">${escapeHtml(reqParams)}</div>
+                            </div>
+                            ${rpcCalls ? `
+                            <div class="param-section">
+                                <div class="param-label">RPC 子调用 (回放时 mock)</div>
+                                <div class="param-content json">${escapeHtml(rpcCalls)}</div>
+                            </div>
+                            ` : ''}
+                            <div class="param-section">
+                                <div class="param-label">响应出参</div>
+                                <div class="param-content json">${escapeHtml(resBody)}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function toggleExpand(header) {
+            const body = header.nextElementSibling;
+            body.classList.toggle('expanded');
+        }
+
+        recordingsList.addEventListener('click', (e) => {
+            const btn = e.target.closest('.btn-replay');
+            if (btn) replay(btn.dataset.filename, btn);
+        });
+
+        async function replay(filename, btn) {
+            if (!btn) return;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span>';
+            try {
+                const res = await fetch(`${API_BASE}/replay/${encodeURIComponent(filename)}`, { method: 'POST' });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(`回放成功 (状态: ${data.replayStatus})`, 'success');
+                    loadRecordings();
+                } else {
+                    showToast('回放失败: ' + (data.error || '未知错误'), 'error');
+                }
+            } catch (e) {
+                showToast('回放失败: ' + e.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '回放';
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        btnStart.addEventListener('click', startRecording);
+        btnStop.addEventListener('click', stopRecording);
+        btnRefresh.addEventListener('click', () => loadRecordings());
+
+        document.getElementById('btnConfig').addEventListener('click', () => {
+            const el = document.getElementById('filterConfig');
+            el.style.display = el.style.display === 'none' ? 'block' : 'none';
+        });
+
+        document.getElementById('btnSaveConfig').addEventListener('click', async () => {
+            const ipsStr = document.getElementById('configIps').value.trim();
+            const portsStr = document.getElementById('configPorts').value.trim();
+            const allowedClientIps = ipsStr ? ipsStr.split(/[,，]/).map(s => s.trim()).filter(Boolean) : [];
+            const allowedPorts = portsStr ? portsStr.split(/[,，]/).map(s => parseInt(s.trim())).filter(n => !isNaN(n)) : [];
+            try {
+                const res = await fetch(`${API_BASE}/config`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ allowedClientIps, allowedPorts })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast('配置已保存');
+                }
+            } catch (e) {
+                showToast('保存失败: ' + e.message, 'error');
+            }
+        });
+
+        fetchStatus().then(() => loadRecordings());
+
+        // 录制中时每 3 秒自动刷新列表
+        setInterval(async () => {
+            const enabled = await fetchStatus();
+            if (enabled) loadRecordings();
+        }, 3000);
+    </script>
+</body>
+</html>

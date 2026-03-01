@@ -1,0 +1,32 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: management-platform
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    com.example.management: DEBUG
+    org.springframework.web: INFO
+
+# 指定 IP 安装插件：默认从该 Git 仓库拉取插件代码
+plugin:
+  install:
+    # 插件所在 Git 仓库地址（需包含 recording-api、recording-plugin 的完整项目）
+    default-git-url: https://github.com/your-org/lark-test.git
+    # 克隆后项目目录名（与 git clone <url> <dir> 一致，便于脚本 cd）
+    clone-dir: lark-test
+
+# 应用信息
+info:
+  app:
+    name: management-platform
+    description: 录制插件管理平台
+    version: 1.0.0

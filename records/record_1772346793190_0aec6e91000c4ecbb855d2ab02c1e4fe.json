@@ -1,0 +1,20 @@
+{
+  "traceId" : "0aec6e91000c4ecbb855d2ab02c1e4fe",
+  "timestamp" : 1772346793190,
+  "request" : {
+    "method" : "GET",
+    "uri" : "/api/users/health",
+    "queryString" : null,
+    "headers" : {
+      "user-agent" : "Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.19041.6456",
+      "host" : "localhost:8080",
+      "connection" : "Keep-Alive"
+    },
+    "body" : null
+  },
+  "response" : {
+    "status" : 200,
+    "headers" : { },
+    "body" : "{\"service\":\"User Service\",\"status\":\"UP\",\"timestamp\":\"1772346793187\"}"
+  }
+}

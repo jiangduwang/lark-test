@@ -1,0 +1,33 @@
+{
+  "traceId" : "d9cea748408346739fa687fba2379e56",
+  "timestamp" : 1772347106807,
+  "request" : {
+    "method" : "PUT",
+    "uri" : "/api/users/1",
+    "queryString" : null,
+    "headers" : {
+      "host" : "localhost:8080",
+      "connection" : "keep-alive",
+      "content-length" : "55",
+      "sec-ch-ua-platform" : "\"Windows\"",
+      "user-agent" : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+      "sec-ch-ua" : "\"Not:A-Brand\";v=\"99\", \"Google Chrome\";v=\"145\", \"Chromium\";v=\"145\"",
+      "content-type" : "application/json",
+      "sec-ch-ua-mobile" : "?0",
+      "accept" : "*/*",
+      "origin" : "http://localhost:8080",
+      "sec-fetch-site" : "same-origin",
+      "sec-fetch-mode" : "cors",
+      "sec-fetch-dest" : "empty",
+      "referer" : "http://localhost:8080/users.html",
+      "accept-encoding" : "gzip, deflate, br, zstd",
+      "accept-language" : "zh-CN,zh;q=0.9"
+    },
+    "body" : "{\"name\":\"张1\",\"email\":\"zhangsan@example.com\",\"age\":25}"
+  },
+  "response" : {
+    "status" : 200,
+    "headers" : { },
+    "body" : "{\"id\":1,\"name\":\"张1\",\"email\":\"zhangsan@example.com\",\"age\":25,\"status\":\"ACTIVE\",\"createTime\":\"2026-03-01 14:38:01\",\"updateTime\":\"2026-03-01 14:38:26\"}"
+  }
+}

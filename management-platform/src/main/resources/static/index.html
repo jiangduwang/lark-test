@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>录制管理平台</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <h1 class="logo">录制管理平台</h1>
+      <nav class="nav">
+        <button type="button" class="nav-btn active" data-tab="plugins">插件管理</button>
+        <button type="button" class="nav-btn" data-tab="recordings">录制数据</button>
+      </nav>
+    </header>
+
+    <main class="main">
+      <!-- 插件管理 -->
+      <section id="panel-plugins" class="panel active">
+        <div class="card install-uninstall">
+          <div class="card-block">
+            <h3 class="card-title">指定 IP 安装插件</h3>
+            <p class="card-desc">从 Git 拉取插件代码，在<strong>目标机器</strong>上执行生成的脚本即可完成构建并注册到本平台。请先 SSH 到目标 IP 再执行脚本。</p>
+            <div class="form-row">
+              <label class="filter-label">
+                目标机器 IP（选填，仅备注）
+                <input type="text" id="install-host-ip" class="input" placeholder="例如 192.168.1.1">
+              </label>
+              <label class="filter-label">
+                插件 Git 仓库地址（必填）
+                <input type="text" id="install-git-url" class="input input-wide" placeholder="留空则使用平台默认仓库">
+              </label>
+            </div>
+            <div class="form-row">
+              <label class="filter-label">
+                平台地址（选填，默认当前页）
+                <input type="text" id="install-platform-url" class="input" placeholder="留空则自动识别">
+              </label>
+              <button type="button" id="btn-generate-install" class="btn btn-primary">生成安装脚本</button>
+            </div>
+            <pre id="install-script-output" class="script-output" aria-label="安装脚本"></pre>
+          </div>
+          <div class="card-block">
+            <h3 class="card-title">指定 IP 卸载插件</h3>
+            <p class="card-desc">从平台移除该 IP 上已注册的插件（插件进程需在目标机器上自行停止）。</p>
+            <div class="form-row">
+              <label class="filter-label">
+                主机 IP
+                <input type="text" id="uninstall-host-ip" class="input" placeholder="例如 192.168.1.1" required>
+              </label>
+              <button type="button" id="btn-uninstall-by-host" class="btn btn-danger">卸载该 IP 上的插件</button>
+            </div>
+            <p id="uninstall-result" class="result-msg" hidden></p>
+          </div>
+        </div>
+        <div class="stats-bar">
+          <div class="stat">
+            <span class="stat-value" id="plugin-total">0</span>
+            <span class="stat-label">插件总数</span>
+          </div>
+          <div class="stat stat-active">
+            <span class="stat-value" id="plugin-active">0</span>
+            <span class="stat-label">在线</span>
+          </div>
+          <div class="stat stat-offline">
+            <span class="stat-value" id="plugin-offline">0</span>
+            <span class="stat-label">离线</span>
+          </div>
+        </div>
+        <div class="toolbar">
+          <label class="filter-label">
+            按主机 IP 筛选
+            <input type="text" id="filter-host-ip" class="input" placeholder="例如 192.168.1.1">
+          </label>
+          <button type="button" id="btn-refresh-plugins" class="btn btn-primary">刷新</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>实例 ID</th>
+                <th>名称</th>
+                <th>版本</th>
+                <th>主机</th>
+                <th>状态</th>
+                <th>最后心跳</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="plugins-tbody">
+              <tr><td colspan="7" class="empty">加载中…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 录制数据 -->
+      <section id="panel-recordings" class="panel">
+        <div class="stats-bar">
+          <div class="stat">
+            <span class="stat-value" id="rec-total">0</span>
+            <span class="stat-label">录制总数</span>
+          </div>
+        </div>
+        <div class="toolbar">
+          <label class="filter-label">
+            按主机 IP
+            <input type="text" id="filter-rec-host" class="input" placeholder="主机 IP">
+          </label>
+          <label class="filter-label">
+            按插件 ID
+            <input type="text" id="filter-rec-plugin" class="input" placeholder="插件实例 ID">
+          </label>
+          <button type="button" id="btn-load-recordings" class="btn btn-primary">查询</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>时间</th>
+                <th>TraceId</th>
+                <th>主机</th>
+                <th>请求</th>
+                <th>状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="recordings-tbody">
+              <tr><td colspan="6" class="empty">选择筛选条件后点击「查询」</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 录制详情弹窗 -->
+  <div id="modal-overlay" class="modal-overlay" hidden style="display: none;">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>录制详情</h2>
+        <button type="button" class="modal-close" id="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="detail-section">
+          <h3>请求 (入参)</h3>
+          <pre id="detail-request" class="detail-pre"></pre>
+        </div>
+        <div class="detail-section">
+          <h3>响应 (出参)</h3>
+          <pre id="detail-response" class="detail-pre"></pre>
+        </div>
+        <div class="detail-section" id="detail-rpc-wrap">
+          <h3>RPC 子调用</h3>
+          <pre id="detail-rpc" class="detail-pre"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
